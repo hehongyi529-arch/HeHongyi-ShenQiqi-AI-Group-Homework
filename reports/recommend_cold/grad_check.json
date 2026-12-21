@@ -1,0 +1,19 @@
+{
+  "user": 230,
+  "cold_user": true,
+  "deg": 4.324999809265137,
+  "loss_before": 0.80222741,
+  "loss_after_baseline_plus": 0.82521912,
+  "loss_after_fix_minus": 0.79699524,
+  "note": "基线用 += lr*alpha*diff; 解析梯度为 2*alpha*diff, 下降应取 -= ",
+  "mean_distance_to_social_mean": {
+    "socialmf_baseline": {
+      "cold": 1.991128,
+      "warm": 1.488284
+    },
+    "socialmf_fixnorm": {
+      "cold": 0.44899,
+      "warm": 0.278483
+    }
+  }
+}
