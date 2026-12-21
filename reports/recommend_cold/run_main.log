@@ -1,0 +1,12 @@
+popularity             P@10=0.1249 cold=0.0215(±0.0074) hit=0.215 warm=0.1253 0.0s
+itemknn                P@10=0.2127 cold=0.0475(±0.0060) hit=0.475 warm=0.2115 0.0s
+mf                     P@10=0.1753 cold=0.0145(±0.0052) hit=0.145 warm=0.1761 0.9s
+socialmf_baseline      P@10=0.1411 cold=0.0130(±0.0033) hit=0.130 warm=0.1420 1.09s
+socialmf_fixsign       P@10=0.1945 cold=0.0195(±0.0057) hit=0.195 warm=0.1950 1.1s
+socialmf_fixnorm       P@10=0.1835 cold=0.0155(±0.0061) hit=0.155 warm=0.1843 1.1s
+socialmf_fixnorm_a3.6  P@10=0.1968 cold=0.0260(±0.0080) hit=0.260 warm=0.1969 1.1s
+socialmf_userweight    P@10=0.1847 cold=0.0220(±0.0064) hit=0.220 warm=0.1850 1.1s
+socialaug_itemknn      P@10=0.2122 cold=0.0395(±0.0069) hit=0.395 warm=0.2115 0.0s
+socialboot_mf          P@10=0.1863 cold=0.0245(±0.0111) hit=0.245 warm=0.1865 1.1s
+hybrid_socialboot      P@10=0.2113 cold=0.0245(±0.0111) hit=0.245 warm=0.2115 1.1s
+hybrid_coldfusion      P@10=0.2116 cold=0.0290(±0.0080) hit=0.290 warm=0.2115 1.1s
