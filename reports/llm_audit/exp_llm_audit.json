@@ -1,0 +1,113 @@
+{
+  "A_normal_full": {
+    "baseline": {
+      "n": 900,
+      "accuracy": 0.8,
+      "macro_f1": 0.7821,
+      "violation_true": 500,
+      "pred_non_normal": 422,
+      "evidence_in_text_rate": 1.0,
+      "evidence_trigger_rate": 0.5829,
+      "evidence_verified_rate": 0.576,
+      "schema_complete_rate": 0.0,
+      "degraded_marked_rate": 0.0,
+      "retries": 0,
+      "degraded": 0,
+      "evidence_len_mean": 11.9,
+      "calls": 900,
+      "sec": 0.0
+    },
+    "patched": {
+      "n": 900,
+      "accuracy": 0.8,
+      "macro_f1": 0.7821,
+      "violation_true": 500,
+      "pred_non_normal": 422,
+      "evidence_in_text_rate": 1.0,
+      "evidence_trigger_rate": 1.0,
+      "evidence_verified_rate": 0.792,
+      "schema_complete_rate": 1.0,
+      "degraded_marked_rate": 0.0,
+      "retries": 0,
+      "degraded": 0,
+      "evidence_len_mean": 6.26,
+      "calls": 900,
+      "sec": 0.01
+    }
+  },
+  "B_broken_json_200": {
+    "baseline": {
+      "n": 200,
+      "accuracy": 0.78,
+      "macro_f1": 0.7531,
+      "violation_true": 107,
+      "pred_non_normal": 85,
+      "evidence_in_text_rate": 1.0,
+      "evidence_trigger_rate": 0.6471,
+      "evidence_verified_rate": 0.5794,
+      "schema_complete_rate": 0.0,
+      "degraded_marked_rate": 0.0,
+      "retries": 0,
+      "degraded": 0,
+      "evidence_len_mean": 11.91,
+      "calls": 200,
+      "sec": 0.0
+    },
+    "patched": {
+      "n": 200,
+      "accuracy": 0.825,
+      "macro_f1": 0.8091,
+      "violation_true": 107,
+      "pred_non_normal": 96,
+      "evidence_in_text_rate": 1.0,
+      "evidence_trigger_rate": 1.0,
+      "evidence_verified_rate": 0.8318,
+      "schema_complete_rate": 1.0,
+      "degraded_marked_rate": 0.0,
+      "retries": 36,
+      "degraded": 0,
+      "evidence_len_mean": 5.7,
+      "calls": 236,
+      "sec": 0.0
+    }
+  },
+  "C_offline_200": {
+    "baseline": {
+      "n": 200,
+      "accuracy": 0.825,
+      "macro_f1": 0.8091,
+      "violation_true": 107,
+      "pred_non_normal": 96,
+      "evidence_in_text_rate": 1.0,
+      "evidence_trigger_rate": 0.6667,
+      "evidence_verified_rate": 0.6729,
+      "schema_complete_rate": 0.0,
+      "degraded_marked_rate": 0.0,
+      "retries": 0,
+      "degraded": 0,
+      "evidence_len_mean": 11.91,
+      "calls": 200,
+      "sec": 0.0
+    },
+    "patched": {
+      "n": 200,
+      "accuracy": 0.825,
+      "macro_f1": 0.8091,
+      "violation_true": 107,
+      "pred_non_normal": 96,
+      "evidence_in_text_rate": 1.0,
+      "evidence_trigger_rate": 1.0,
+      "evidence_verified_rate": 0.8318,
+      "schema_complete_rate": 1.0,
+      "degraded_marked_rate": 1.0,
+      "retries": 0,
+      "degraded": 200,
+      "evidence_len_mean": 5.7,
+      "calls": 200,
+      "sec": 410.5
+    }
+  },
+  "seeds": {
+    "flaky": 2026
+  }
+}
