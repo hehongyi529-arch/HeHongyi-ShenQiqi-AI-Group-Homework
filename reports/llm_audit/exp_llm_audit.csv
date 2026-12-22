@@ -1,0 +1,7 @@
+scene,impl,n,accuracy,macro_f1,evidence_in_text_rate,evidence_trigger_rate,evidence_verified_rate,schema_complete_rate,degraded_marked_rate,retries,degraded,evidence_len_mean
+A_normal_full,baseline,900,0.8,0.7821,1.0,0.5829,0.576,0.0,0.0,0,0,11.9
+A_normal_full,patched,900,0.8,0.7821,1.0,1.0,0.792,1.0,0.0,0,0,6.26
+B_broken_json,baseline,200,0.78,0.7531,1.0,0.6471,0.5794,0.0,0.0,0,0,11.91
+B_broken_json,patched,200,0.825,0.8091,1.0,1.0,0.8318,1.0,0.0,36,0,5.7
+C_offline,baseline,200,0.825,0.8091,1.0,0.6667,0.6729,0.0,0.0,0,0,11.91
+C_offline,patched,200,0.825,0.8091,1.0,1.0,0.8318,1.0,1.0,0,200,5.7
