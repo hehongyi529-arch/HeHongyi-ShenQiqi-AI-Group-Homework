@@ -1,0 +1,62 @@
+{
+  "seed": 2026,
+  "n": 200,
+  "grid": [
+    {
+      "broken_rate": 0.0,
+      "baseline_accuracy": 0.825,
+      "patched_accuracy": 0.825,
+      "baseline_retries": 0,
+      "patched_retries": 0
+    },
+    {
+      "broken_rate": 0.05,
+      "baseline_accuracy": 0.81,
+      "patched_accuracy": 0.825,
+      "baseline_retries": 0,
+      "patched_retries": 7
+    },
+    {
+      "broken_rate": 0.1,
+      "baseline_accuracy": 0.81,
+      "patched_accuracy": 0.825,
+      "baseline_retries": 0,
+      "patched_retries": 16
+    },
+    {
+      "broken_rate": 0.15,
+      "baseline_accuracy": 0.8,
+      "patched_accuracy": 0.825,
+      "baseline_retries": 0,
+      "patched_retries": 24
+    },
+    {
+      "broken_rate": 0.2,
+      "baseline_accuracy": 0.78,
+      "patched_accuracy": 0.825,
+      "baseline_retries": 0,
+      "patched_retries": 36
+    },
+    {
+      "broken_rate": 0.3,
+      "baseline_accuracy": 0.745,
+      "patched_accuracy": 0.825,
+      "baseline_retries": 0,
+      "patched_retries": 74
+    },
+    {
+      "broken_rate": 0.4,
+      "baseline_accuracy": 0.695,
+      "patched_accuracy": 0.825,
+      "baseline_retries": 0,
+      "patched_retries": 113
+    },
+    {
+      "broken_rate": 0.5,
+      "baseline_accuracy": 0.645,
+      "patched_accuracy": 0.825,
+      "baseline_retries": 0,
+      "patched_retries": 168
+    }
+  ]
+}

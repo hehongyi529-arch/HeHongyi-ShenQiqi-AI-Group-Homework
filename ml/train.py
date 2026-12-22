@@ -139,9 +139,9 @@ def run_recommend(d, epochs=40):
                       for k, v in out.items()])
 
 
-def run_llm(d):
+def run_llm(d, n=200):
     cli = llm_client.LLMClient()
-    texts = d["texts"][:200]
+    texts = d["texts"][:n]
     t0 = time.time()
     preds = [cli.moderate(t["text"]) for t in texts]
     y = np.array([t["label"] for t in texts])
@@ -149,15 +149,33 @@ def run_llm(d):
     mt = metrics(y, p)
     ev_ok = sum(1 for t, r in zip(texts, preds)
                 if r["evidence"] and r["evidence"] in t["text"])
+    violation = [i for i in range(len(texts)) if y[i] != "normal"]
+    ev_verified = sum(1 for i in violation if preds[i].get("evidence_verified"))
+    schema_ok = sum(1 for r in preds if llm_client.audit_is_valid(r))
+    lengths = [len(r["evidence"]) for r in preds if r["evidence"]]
     out = {"backend": cli.backend, "model": cli.model, **mt,
+           "n": len(texts),
            "evidence_in_text": f"{ev_ok}/{len(texts)}",
+           "violation_total": len(violation),
+           "evidence_verified": f"{ev_verified}/{len(violation)}",
+           "evidence_verified_rate": round(ev_verified / max(1, len(violation)), 4),
+           "schema_complete": f"{schema_ok}/{len(texts)}",
+           "retries": cli.retries,
+           "degraded": cli.degraded,
+           "evidence_len_mean": round(sum(lengths) / max(1, len(lengths)), 2),
            "sec": round(time.time() - t0, 1)}
     _dump("llm", out)
-    _md("llm", ["# 大模型审核模块基线", "",
+    _md("llm", ["# 大模型审核模块", "",
                 f"- 后端: {cli.backend} / 模型: {cli.model}",
+                f"- 样本数: {len(texts)}",
                 f"- Accuracy: {mt['accuracy']}, Macro-F1: {mt['macro_f1']}",
                 f"- 证据片段可在原文中回溯: {ev_ok}/{len(texts)}",
-                f"- 200 条耗时: {out['sec']}s"])
+                f"- 证据覆盖触发词: {ev_verified}/{len(violation)}"
+                f"（{out['evidence_verified_rate']:.4f}）",
+                f"- 结构化字段齐备: {schema_ok}/{len(texts)}",
+                f"- 解析重试: {cli.retries} 次, 离线降级: {cli.degraded} 次",
+                f"- 平均证据长度: {out['evidence_len_mean']} 字",
+                f"- {len(texts)} 条耗时: {out['sec']}s"])
 
 
 def main():

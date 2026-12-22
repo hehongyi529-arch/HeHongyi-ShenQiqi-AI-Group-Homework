@@ -10,6 +10,16 @@
 环境变量:
   LLM_BACKEND=local LLM_BASE_URL=http://127.0.0.1:8000/v1 LLM_MODEL=Qwen2.5-7B-Instruct
   LLM_API_KEY=sk-xxx
+
+审核结果契约(schema_version=1.0):
+  label             normal / ad / abuse / privacy
+  confidence        0-1 浮点
+  evidence          原文中的连续片段, 必须能在原文中回溯
+  evidence_span     [start, end), 与 evidence 一一对应
+  evidence_verified evidence 已在原文中校验且覆盖该标签的触发词
+  retries           本次审核发生了几次解析重试
+  degraded          是否走了离线规则降级
+  backend           实际生效的后端
 """
 import json
 import os
@@ -17,7 +27,14 @@ import re
 import urllib.error
 import urllib.request
 
+SCHEMA_VERSION = "1.0"
+LABELS = ("normal", "ad", "abuse", "privacy")
+AUDIT_FIELDS = ("label", "confidence", "evidence", "evidence_span",
+                "evidence_verified", "retries", "degraded", "backend",
+                "schema_version")
+
 PROFILES = {
+    "mock": ("offline://mock", "rule-mock-v1"),
     "dashscope": ("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen2.5-7b-instruct"),
     "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat"),
     "zhipu": ("https://open.bigmodel.cn/api/paas/v4", "glm-4-9b-chat"),
@@ -26,6 +43,23 @@ PROFILES = {
 }
 
 EVIDENCE_PAT = re.compile(r"[\u4e00-\u9fa5]{2,8}(?:资料|答案|微信|论文|宿舍|身份证|手机号|住址)")
+
+AD_PAT = re.compile(r"微信|代写|刷单|返利|代理")
+ABUSE_PAT = re.compile(r"脑子|笑死|滚|丢人|配")
+PRIVACY_PAT = re.compile(r"身份证|手机号|住址|钥匙")
+
+TRIGGERS = {
+    "ad": ("微信", "代写", "刷单", "返利", "代理", "资料", "答案",
+           "出售", "免费领", "私聊", "低价", "私加"),
+    "abuse": ("脑子", "笑死", "滚", "丢人", "配", "傻", "蠢", "废物"),
+    "privacy": ("身份证", "手机号", "住址", "钥匙", "家庭住址"),
+}
+
+CLAUSE_SEP = "，。！？；、\n "
+
+
+class LLMUnavailable(RuntimeError):
+    """线上后端不可达时抛出, 用于区分网络失败与解析失败。"""
 
 
 def _post_json(url, payload, api_key, timeout=30):
@@ -37,28 +71,82 @@ def _post_json(url, payload, api_key, timeout=30):
         return json.loads(r.read().decode("utf-8"))
 
 
-def extract_evidence(text, label):
-    """从原文中抽取出触发该标签的证据片段。
+def _clause_bounds(text, start, end):
+    left = start
+    while left > 0 and text[left - 1] not in CLAUSE_SEP:
+        left -= 1
+    right = end
+    while right < len(text) and text[right] not in CLAUSE_SEP:
+        right += 1
+    return left, right
 
-    审核结果必须可回溯: 返回的片段要真的出现在原文里, 且尽量覆盖命中词。
+
+def locate_trigger(text, label):
+    """返回该标签第一个触发词在原文中的 (start, end), 找不到返回 None。"""
+    for kw in TRIGGERS.get(label, ()):
+        pos = text.find(kw)
+        if pos >= 0:
+            return pos, pos + len(kw)
+    return None
+
+
+def extract_evidence(text, label):
+    """从原文抽取出触发该标签的证据片段, 返回 (片段, span)。
+
+    片段一定是原文的连续子串, 并且优先取包含命中词的整个分句;
+    原文里找不到任何触发词时退化为首个分句, 由 verify_evidence 判定为不可信。
     """
-    if label == "normal":
-        return ""
-    # 抽证据: 命中关键词所在的连续片段
-    return text[:12]
+    if label == "normal" or not text:
+        return "", None
+    hit = locate_trigger(text, label)
+    if hit is not None:
+        left, right = _clause_bounds(text, hit[0], hit[1])
+        return text[left:right], (left, right)
+    left, right = _clause_bounds(text, 0, 0)
+    return text[left:right], (left, right)
+
+
+def verify_evidence(text, evidence, label):
+    """证据必须同时满足: 非空、能在原文中回溯、覆盖该标签的触发词。"""
+    if not evidence or evidence not in text:
+        return False
+    return locate_trigger(evidence, label) is not None
+
+
+def audit_is_valid(obj):
+    """结构化输出的字段与取值校验。"""
+    if not isinstance(obj, dict):
+        return False
+    if any(k not in obj for k in AUDIT_FIELDS):
+        return False
+    if obj["label"] not in LABELS:
+        return False
+    if not isinstance(obj["confidence"], (int, float)):
+        return False
+    if not 0.0 <= float(obj["confidence"]) <= 1.0:
+        return False
+    if not isinstance(obj["evidence"], str):
+        return False
+    if not isinstance(obj["evidence_verified"], bool):
+        return False
+    return True
 
 
 class LLMClient:
     def __init__(self, backend=None, base_url=None, model=None, api_key=None):
         self.backend = (backend or os.getenv("LLM_BACKEND", "mock")).lower()
-        default_url, default_model = PROFILES.get(self.backend, PROFILES["mock"] if "mock" in PROFILES else PROFILES["local"])
+        if self.backend not in PROFILES:
+            self.backend = "mock"
+        default_url, default_model = PROFILES[self.backend]
         self.base_url = (base_url or os.getenv("LLM_BASE_URL") or default_url).rstrip("/")
         self.model = model or os.getenv("LLM_MODEL") or default_model
         self.api_key = api_key or os.getenv("LLM_API_KEY", "EMPTY")
         self.calls = 0
+        self.retries = 0
+        self.degraded = 0
 
     # ---------- 低层 ----------
-    def chat(self, messages, temperature=0.2, max_tokens=512):
+    def chat(self, messages, temperature=0.2, max_tokens=512, strict=False):
         self.calls += 1
         if self.backend == "mock":
             return self._mock(messages)
@@ -67,8 +155,9 @@ class LLMClient:
         try:
             data = _post_json(f"{self.base_url}/chat/completions", payload, self.api_key)
             return data["choices"][0]["message"]["content"]
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
-            # 线上模型不可用时自动降级, 保证课堂演示不中断
+        except (urllib.error.URLError, TimeoutError, KeyError, ValueError, OSError) as exc:
+            if strict:
+                raise LLMUnavailable(str(exc)) from exc
             return self._mock(messages)
 
     def _mock(self, messages):
@@ -78,27 +167,86 @@ class LLMClient:
         if "解释生成器" in system:
             m = re.search(r"依据: (.+)$", text)
             return f"因为你关注{m.group(1) if m else '相关内容'}，所以为你推荐。"
-        label = "ad" if re.search(r"微信|代写|刷单|返利|代理", text) else \
-                "abuse" if re.search(r"脑子|笑死|滚|丢人|配", text) else \
-                "privacy" if re.search(r"身份证|手机号|住址|钥匙", text) else "normal"
-        return json.dumps({"label": label, "confidence": 0.62,
-                           "evidence": EVIDENCE_PAT.search(text).group(0)
-                           if EVIDENCE_PAT.search(text) else text[:8]})
+        return json.dumps(self._rule_obj(text), ensure_ascii=False)
+
+    @staticmethod
+    def _rule_obj(text):
+        if AD_PAT.search(text):
+            label = "ad"
+        elif ABUSE_PAT.search(text):
+            label = "abuse"
+        elif PRIVACY_PAT.search(text):
+            label = "privacy"
+        else:
+            label = "normal"
+        return {"label": label, "confidence": 0.62}
+
+    # ---------- 解析 ----------
+    @staticmethod
+    def _parse(raw, text):
+        """解析模型输出; 结构不合法返回 None, 交给上层重试。"""
+        if not isinstance(raw, str):
+            return None
+        lo, hi = raw.find("{"), raw.rfind("}")
+        if lo < 0 or hi <= lo:
+            return None
+        try:
+            data = json.loads(raw[lo: hi + 1])
+        except (ValueError, json.JSONDecodeError):
+            return None
+        label = data.get("label")
+        if label not in LABELS:
+            return None
+        try:
+            conf = float(data.get("confidence", 0.0))
+        except (TypeError, ValueError):
+            return None
+        conf = min(1.0, max(0.0, conf))
+        evidence, span = extract_evidence(text, label)
+        return {"label": label, "confidence": round(conf, 4),
+                "evidence": evidence,
+                "evidence_span": list(span) if span else None,
+                "evidence_verified": verify_evidence(text, evidence, label)}
+
+    def _fallback(self, text):
+        """在线后端失效时的离线规则兜底, 明确标记 degraded。"""
+        label = self._rule_obj(text)["label"]
+        evidence, span = extract_evidence(text, label)
+        return {"label": label, "confidence": 0.35,
+                "evidence": evidence,
+                "evidence_span": list(span) if span else None,
+                "evidence_verified": verify_evidence(text, evidence, label),
+                "degraded": True}
 
     # ---------- 业务方法 ----------
-    def moderate(self, text):
-        """输出严格 JSON: label / confidence / evidence。"""
-        raw = self.chat([
-            {"role": "system", "content": "你是校园社群内容审核员, 只输出 JSON, "
-                                          "字段为 label(normal/ad/abuse/privacy), "
-                                          "confidence(0-1), evidence(原文片段)。"},
-            {"role": "user", "content": text},
-        ])
-        try:
-            obj = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
-        except (ValueError, json.JSONDecodeError):
-            obj = {"label": "normal", "confidence": 0.0, "evidence": ""}
-        obj["evidence"] = extract_evidence(text, obj.get("label", "normal"))
+    def moderate(self, text, max_retry=2):
+        """输出严格结构化审核结果, 解析失败重试, 后端不可达则降级。"""
+        obj, used_retry, degraded = None, 0, False
+        for attempt in range(max_retry + 1):
+            temp = 0.2 if attempt == 0 else 0.0
+            try:
+                raw = self.chat([
+                    {"role": "system", "content": "你是校园社群内容审核员, 只输出 JSON, "
+                                                  "字段为 label(normal/ad/abuse/privacy), "
+                                                  "confidence(0-1), evidence(原文片段)。"},
+                    {"role": "user", "content": text},
+                ], temperature=temp, strict=True)
+            except LLMUnavailable:
+                degraded = True
+                break
+            parsed = self._parse(raw, text)
+            if parsed is not None:
+                obj, used_retry = parsed, attempt
+                break
+            self.retries += 1
+        if obj is None:
+            obj = self._fallback(text)
+            degraded = True
+            self.degraded += 1
+        obj["retries"] = used_retry
+        obj["degraded"] = bool(obj.get("degraded", False) or degraded)
+        obj["backend"] = self.backend
+        obj["schema_version"] = SCHEMA_VERSION
         return obj
 
     def explain(self, user_id, item_title, reason):
