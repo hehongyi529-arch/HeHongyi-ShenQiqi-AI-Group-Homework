@@ -61,8 +61,12 @@ def publish(body: dict):
     if len(text) < 4:
         raise HTTPException(400, "text too short")
     res = ENGINE["llm"].moderate(text)
-    ENGINE["audit"].append({"text": text, **res})
-    return {"audit": res, "published": res["label"] == "normal"}
+    if not llm_client.audit_is_valid(res):
+        raise HTTPException(500, "audit schema broken")
+    record = {"text": text, **res,
+              "evidence_in_text": bool(res["evidence"]) and res["evidence"] in text}
+    ENGINE["audit"].append(record)
+    return {"audit": record, "published": res["label"] == "normal"}
 
 
 @app.get("/api/recommend")
@@ -90,15 +94,29 @@ def recommend(user_id: str, k: int = 10):
 
 
 @app.get("/api/audit")
-def audit(limit: int = 20):
-    return ENGINE["audit"][-limit:]
+def audit(limit: int = 20, only_violation: bool = False, only_degraded: bool = False):
+    """审核流水: 可按违规、按降级筛选, 便于界面回溯证据。"""
+    rows = ENGINE["audit"]
+    if only_violation:
+        rows = [r for r in rows if r["label"] != "normal"]
+    if only_degraded:
+        rows = [r for r in rows if r.get("degraded")]
+    return rows[-limit:]
 
 
 @app.get("/api/stats")
 def stats():
+    audit_rows = ENGINE["audit"]
+    violation = [r for r in audit_rows if r["label"] != "normal"]
+    verified = [r for r in violation if r.get("evidence_verified")]
     return {"users": N_U, "items": N_I, "interactions": len(DATA["inter"]),
             "llm_backend": ENGINE["llm"].backend, "llm_model": ENGINE["llm"].model,
-            "warm_sec": ENGINE.get("warm_sec"), "cache_size": len(ENGINE["cache"])}
+            "warm_sec": ENGINE.get("warm_sec"), "cache_size": len(ENGINE["cache"]),
+            "audit_total": len(audit_rows),
+            "audit_violation": len(violation),
+            "evidence_verified": len(verified),
+            "audit_retries": ENGINE["llm"].retries,
+            "audit_degraded": ENGINE["llm"].degraded}
 
 
 if __name__ == "__main__":
