@@ -32,12 +32,16 @@ class LogisticRegression:
         n, d = X.shape
         self.w_ = np.zeros((d, self.n_cls_))
         self.b_ = np.zeros(self.n_cls_)
+        self.loss_history_ = []
         Y = _onehot(y, self.n_cls_)
         for _ in range(self.epochs):
             P = _softmax(X @ self.w_ + self.b_)
             err = P - Y
-            # 权重衰减项保证参数不会无限增长
-            self.w_ -= self.lr * (X.T @ err + self.l2 * self.w_)
+            loss = (-(Y * np.log(np.clip(P, 1e-12, 1))).sum(axis=1).mean()
+                    + 0.5 * self.l2 * float((self.w_ ** 2).sum()))
+            self.loss_history_.append(float(loss))
+            # 数据项按样本平均，和偏置的均值梯度保持同一尺度
+            self.w_ -= self.lr * ((X.T @ err) / n + self.l2 * self.w_)
             self.b_ -= self.lr * err.mean(axis=0)
         return self
 
