@@ -1,0 +1,62 @@
+{
+  "python": "3.13.5",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cpu_count": 24,
+  "sec": 6.4,
+  "lr_selected": {
+    "lr": 0.1,
+    "l2": 0.001,
+    "val_accuracy": 0.9185,
+    "val_macro_f1": 0.9113,
+    "val_logloss": 0.3625,
+    "test_accuracy": 0.9111,
+    "test_macro_f1": 0.8999,
+    "test_logloss": 0.3907,
+    "final_train_loss": 0.3229,
+    "sec": 0.15
+  },
+  "kmeans_summary": [
+    {
+      "k": 2,
+      "sil_mean": 0.1434,
+      "sil_std": 0.0001,
+      "inertia_mean": 205.13,
+      "inertia_std": 0.0
+    },
+    {
+      "k": 3,
+      "sil_mean": 0.1117,
+      "sil_std": 0.0082,
+      "inertia_mean": 197.46,
+      "inertia_std": 2.73
+    },
+    {
+      "k": 4,
+      "sil_mean": 0.0876,
+      "sil_std": 0.0141,
+      "inertia_mean": 191.45,
+      "inertia_std": 2.76
+    },
+    {
+      "k": 5,
+      "sil_mean": 0.0734,
+      "sil_std": 0.0243,
+      "inertia_mean": 187.05,
+      "inertia_std": 2.25
+    },
+    {
+      "k": 6,
+      "sil_mean": 0.0752,
+      "sil_std": 0.0213,
+      "inertia_mean": 182.67,
+      "inertia_std": 1.12
+    },
+    {
+      "k": 8,
+      "sil_mean": 0.0634,
+      "sil_std": 0.0267,
+      "inertia_mean": 176.77,
+      "inertia_std": 1.58
+    }
+  ]
+}
