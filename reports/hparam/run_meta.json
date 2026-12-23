@@ -1,0 +1,15 @@
+{
+  "python": "3.13.5",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cpu_count": 24,
+  "stage_sec": {
+    "lr-grid": 3.91,
+    "lr-summary": 4.09,
+    "lr-convergence": 4.05,
+    "lr-gradient-check": 4.07,
+    "kmeans-search": 2.19,
+    "kmeans-summary": 2.12,
+    "kmeans-convergence": 0.03
+  },
+  "sec": 20.5
+}
