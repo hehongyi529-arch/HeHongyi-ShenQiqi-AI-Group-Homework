@@ -257,3 +257,27 @@ class LLMClient:
             {"role": "user", "content": f"用户 {user_id} 被推荐《{item_title}》, 依据: {reason}"},
         ], max_tokens=64)
         return raw.strip().strip('"')
+
+    def batch_explain(self, user_id, items, reasons):
+        """一次生成多条推荐理由, items 和 reasons 等长, 返回等长列表。"""
+        if not items:
+            return []
+        if self.backend == "mock":
+            self.calls += 1
+            return [f"因为你关注{r}，所以为你推荐。" for r in reasons]
+        lines = [f"{i + 1}. 《{t}》 依据: {r}" for i, (t, r) in enumerate(zip(items, reasons))]
+        raw = self.chat([
+            {"role": "system", "content": "你是推荐系统解释生成器。请对每个推荐内容输出一条中文解释，"
+                                          "每条不超过 40 字，不要编造事实。只输出 JSON 数组，"
+                                          "数组每项包含 title 和 reason 两个字段。"},
+            {"role": "user", "content": f"用户 {user_id} 的推荐列表：\n" + "\n".join(lines)},
+        ], max_tokens=max(128, 48 * len(items)))
+        try:
+            lo, hi = raw.find("["), raw.rfind("]")
+            arr = json.loads(raw[lo:hi + 1])
+            if isinstance(arr, list) and len(arr) == len(items):
+                return [str(x.get("reason", x) if isinstance(x, dict) else x).strip().strip('"')
+                        for x in arr]
+        except (ValueError, TypeError):
+            pass
+        return [self.explain(user_id, t, r) for t, r in zip(items, reasons)]
