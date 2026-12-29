@@ -23,6 +23,8 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)
 .card .t{font-weight:600;margin-bottom:4px}
 .card .m{font-size:12px;color:var(--dim)}
 .card .r{font-size:13px;margin-top:8px;color:#cfd6e2;border-left:2px solid var(--acc);padding-left:8px}
+.card .basis{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5}
+mark{background:#58460f;color:#ffe08a;padding:0 2px;border-radius:3px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 th{color:var(--dim);font-weight:600}
@@ -69,18 +71,33 @@ th{color:var(--dim);font-weight:600}
 
   <section>
     <h2>审核记录</h2>
-    <table><thead><tr><th>内容</th><th>标签</th><th>置信度</th><th>证据</th></tr></thead>
+    <table><thead><tr><th>内容</th><th>标签</th><th>置信度</th><th>证据</th><th>状态</th></tr></thead>
     <tbody id="logs"></tbody></table>
   </section>
 </main>
 <script>
 const $=s=>document.querySelector(s);
 async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error((await r.json()).detail||r.status);return r.json();}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function hl(text, span){
+  text=String(text??'');
+  if(!Array.isArray(span)||span.length!==2) return esc(text);
+  const a=Number(span[0]),b=Number(span[1]);
+  if(!(a>=0&&b>a&&b<=text.length)) return esc(text);
+  return esc(text.slice(0,a))+'<mark>'+esc(text.slice(a,b))+'</mark>'+esc(text.slice(b));
+}
+function basisHtml(list){
+  if(!Array.isArray(list)||!list.length) return '依据：暂无历史交互记录（冷启动）';
+  return '依据：'+list.map(b=>`你已交互《${esc(b.title)}》`+(b.category?`（${esc(b.category)}）`:'')+`，相似度 ${b.similarity}`).join('；');
+}
+function auditStatus(a){
+  return `${a.evidence_verified?'证据已验证':'证据未通过验证'}${a.degraded?' · 已降级':''} · 重试 ${a.retries??0} 次`;
+}
 async function stats(){const s=await api('/api/stats');$('#stat').textContent=`${s.users} 用户 · ${s.items} 内容 · ${s.interactions} 交互 · ${s.llm_model}`;}
 async function login(){const uid=$('#uid').value.trim();try{const r=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid})});$('#who').textContent='当前：'+r.name;rec();}catch(e){alert(e.message);}}
-async function publish(){const t=$('#txt').value.trim();if(!t)return;try{const r=await api('/api/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});$('#auditBox').innerHTML=`审核结果 <span class="tag ${r.audit.label}">${r.audit.label}</span> 置信度 ${r.audit.confidence} · 证据「${r.audit.evidence}」 · ${r.published?'已发布':'已拦截'}`;$('#txt').value='';logs();}catch(e){alert(e.message);}}
-async function rec(){const uid=$('#uid').value.trim(),k=$('#k').value;try{const list=await api(`/api/recommend?user_id=${uid}&k=${k}`);$('#recs').innerHTML=list.length?list.map(x=>`<div class="card"><div class="t">${x.title}</div><div class="m">${x.category} · 分数 ${x.score}</div><div class="r">${x.reason}</div></div>`).join(''):'<div class="muted">暂无推荐</div>';}catch(e){$('#recs').innerHTML=`<div class="muted">${e.message}</div>`;}}
-async function logs(){const l=await api('/api/audit?limit=15');$('#logs').innerHTML=l.slice().reverse().map(x=>`<tr><td>${x.text.slice(0,26)}</td><td><span class="tag ${x.label}">${x.label}</span></td><td>${x.confidence}</td><td class="muted">${x.evidence}</td></tr>`).join('');}
+async function publish(){const t=$('#txt').value.trim();if(!t)return;try{const r=await api('/api/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});const a=r.audit;$('#auditBox').innerHTML=`审核结果 <span class="tag ${esc(a.label)}">${esc(a.label)}</span> 置信度 ${a.confidence} · ${r.published?'已发布':'已拦截'}<div style="margin-top:6px">原文：${hl(a.text??t, a.evidence_span)}</div><div style="margin-top:4px">证据「<mark>${esc(a.evidence)}</mark>」 · ${auditStatus(a)}</div>`;$('#txt').value='';logs();}catch(e){alert(e.message);}}
+async function rec(){const uid=$('#uid').value.trim(),k=$('#k').value;try{const list=await api(`/api/recommend?user_id=${uid}&k=${k}`);$('#recs').innerHTML=list.length?list.map(x=>`<div class="card"><div class="t">${esc(x.title)}</div><div class="m">${esc(x.category)} · 分数 ${x.score}</div><div class="r">${esc(x.reason)}</div><div class="basis">${basisHtml(x.reason_basis)}</div></div>`).join(''):'<div class="muted">暂无推荐</div>';}catch(e){$('#recs').innerHTML=`<div class="muted">${esc(e.message)}</div>`;}}
+async function logs(){const l=await api('/api/audit?limit=15');$('#logs').innerHTML=l.slice().reverse().map(x=>`<tr><td>${hl(x.text, x.evidence_span)}</td><td><span class="tag ${esc(x.label)}">${esc(x.label)}</span></td><td>${x.confidence}</td><td>${x.evidence?'<mark>'+esc(x.evidence)+'</mark>':'—'}</td><td class="muted">${auditStatus(x)}</td></tr>`).join('');}
 stats();logs();setInterval(stats,15000);
 </script>
 </body>
