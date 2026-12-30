@@ -99,6 +99,30 @@ def _get_scores():
     return S
 
 
+def _reason_basis(i, j, top_n=2):
+    """返回推荐的核验依据：用户已交互内容中与该物品最相似的若干条。"""
+    rec = ENGINE.get("rec")
+    sim = getattr(rec, "S_", None)
+    seen = np.where(R[i] > 0)[0]
+    if sim is None or len(seen) == 0:
+        return []
+    row = sim[j].copy()
+    topk = getattr(rec, "topk", None)
+    if topk and topk < len(row):
+        keep = np.argsort(row)[::-1][:topk]
+        mask = np.zeros(len(row), dtype=bool)
+        mask[keep] = True
+        row[~mask] = 0.0
+    pairs = [(int(k), float(row[k])) for k in seen if row[k] > 0]
+    pairs.sort(key=lambda x: -x[1])
+    out = []
+    for k, s in pairs[:top_n]:
+        it = DATA["items"][k]
+        out.append({"item_id": it["item_id"], "title": it["title"],
+                    "category": it["category"], "similarity": round(s, 4)})
+    return out
+
+
 def _recommend_core(user_id, k, use_batch=True, use_score_cache=True):
     i = int(user_id[1:]) - 1
     t0 = time.perf_counter()
@@ -111,12 +135,16 @@ def _recommend_core(user_id, k, use_batch=True, use_score_cache=True):
     cand = [j for j in order if R[i, j] == 0][:k]
     t2 = time.perf_counter()
     items = []
+    seen = np.where(R[i] > 0)[0]
     for j in cand:
         it = DATA["items"][j]
-        hint = f"与你关注方向相近的《{it['category']}》内容"
-        items.append((j, it, hint))
-    titles = [it["title"] for _, it, _ in items]
-    hints = [hint for _, _, hint in items]
+        if len(seen) == 0:
+            hint = f"你还没有交互记录，先按《{it['category']}》分类给你看看"
+        else:
+            hint = f"与你关注方向相近的《{it['category']}》内容"
+        items.append((j, it, hint, _reason_basis(i, j)))
+    titles = [it["title"] for _, it, _, _ in items]
+    hints = [hint for _, _, hint, _ in items]
     if use_batch:
         reasons = ENGINE["llm"].batch_explain(user_id, titles, hints)
         if len(reasons) != len(titles):
@@ -125,10 +153,10 @@ def _recommend_core(user_id, k, use_batch=True, use_score_cache=True):
         reasons = [ENGINE["llm"].explain(user_id, t, h) for t, h in zip(titles, hints)]
     t3 = time.perf_counter()
     out = []
-    for (j, it, _), reason in zip(items, reasons):
+    for (j, it, _, basis), reason in zip(items, reasons):
         out.append({"item_id": it["item_id"], "title": it["title"],
                     "category": it["category"], "score": round(float(S[i, j]), 4),
-                    "reason": reason})
+                    "reason": reason, "reason_basis": basis})
     t4 = time.perf_counter()
     body = json.dumps(out, ensure_ascii=False)
     t5 = time.perf_counter()

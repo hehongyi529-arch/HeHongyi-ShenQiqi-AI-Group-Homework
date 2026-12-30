@@ -1,0 +1,76 @@
+{
+  "python": "3.13.5",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "backend": "mock",
+  "model": "rule-mock-v1",
+  "k": 10,
+  "users": {
+    "u0319": {
+      "returned": 10,
+      "reason_basis_ok": true,
+      "first_item": "i0054",
+      "first_reason": "因为你关注与你关注方向相近的《失物招领》内容，所以为你推荐。",
+      "first_basis": [
+        {
+          "item_id": "i0033",
+          "title": "内容33",
+          "category": "二手交易",
+          "similarity": 0.7638
+        },
+        {
+          "item_id": "i0034",
+          "title": "内容34",
+          "category": "失物招领",
+          "similarity": 0.6597
+        }
+      ]
+    },
+    "u0001": {
+      "returned": 0,
+      "reason_basis_ok": true,
+      "first_item": null,
+      "first_reason": null,
+      "first_basis": null
+    },
+    "u0320": {
+      "returned": 10,
+      "reason_basis_ok": true,
+      "first_item": "i0060",
+      "first_reason": "因为你关注你还没有交互记录，先按《讲座信息》分类给你看看，所以为你推荐。",
+      "first_basis": []
+    }
+  },
+  "publish": [
+    {
+      "text": "今晚一起去图书馆，顺便加我微信代写作业",
+      "published": false,
+      "label": "ad",
+      "confidence": 0.62,
+      "evidence": "顺便加我微信代写作业",
+      "evidence_span": [
+        9,
+        19
+      ],
+      "span_matches": true,
+      "evidence_verified": true,
+      "degraded": false,
+      "retries": 0,
+      "backend": "mock"
+    },
+    {
+      "text": "今晚七点图书馆自习，有人一起吗",
+      "published": true,
+      "label": "normal",
+      "confidence": 0.62,
+      "evidence": "",
+      "evidence_span": null,
+      "span_matches": true,
+      "evidence_verified": false,
+      "degraded": false,
+      "retries": 0,
+      "backend": "mock"
+    }
+  ],
+  "audit_rows": 2,
+  "audit_fields_present": true
+}
