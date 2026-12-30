@@ -1,0 +1,130 @@
+{
+  "generated_by": "scripts/gen_data.py --seed 20260101",
+  "row_counts": {
+    "users": 320,
+    "items": 60,
+    "social": 971,
+    "interactions": 5290,
+    "texts": 900,
+    "context": 5290
+  },
+  "file_sha256": {
+    "users.csv": "993e92ec47922f6ab0e39e4cb3769000499f8d641f027276cb15776b470d5341",
+    "items.csv": "63cf5fabc55de74fe306e033009056f263b8550a2b540b8ad31dad13d4740bc0",
+    "social.csv": "86d9cfbc2f4819fc5532a7779cef3a5369246e7dde2675358f1fdd34da958392",
+    "interactions.csv": "86c6c97d1f36d96a02ba6bc39996f5c75fae86b569fe4a3b950b5ecccc2da360",
+    "texts.csv": "850f763e6ab38ba1f661aec85151ae0f9a98d7b53953feb1e50211d5163d1815",
+    "context.csv": "67708ff7f4120ab428987fe3d02fad854794716631f2e0b43dbcf677c5cf4196"
+  },
+  "users": {
+    "n": 320,
+    "age_min": 17,
+    "age_max": 26,
+    "dept": {
+      "计算机学院": 96,
+      "外国语学院": 67,
+      "经管学院": 74,
+      "艺术学院": 83
+    },
+    "device": {
+      "ios": 97,
+      "web": 126,
+      "android": 97
+    },
+    "group_size": {
+      "0": 80,
+      "1": 80,
+      "2": 80,
+      "3": 80
+    },
+    "signup_day_min": 1,
+    "signup_day_max": 119,
+    "signup_day_generator_upper": 120
+  },
+  "items": {
+    "n": 60,
+    "category": {
+      "课程资料": 12,
+      "社团活动": 12,
+      "二手交易": 12,
+      "失物招领": 12,
+      "讲座信息": 12
+    },
+    "title_example": [
+      "内容1",
+      "内容60"
+    ]
+  },
+  "social": {
+    "n": 971,
+    "weight_min": 0.3,
+    "weight_max": 0.999,
+    "same_group": 742,
+    "cross_group": 229,
+    "degree_min": 1,
+    "degree_max": 15,
+    "degree_mean": 6.07,
+    "isolated_users": 0
+  },
+  "interactions": {
+    "n": 5290,
+    "users_with_interaction": 319,
+    "users_without_interaction": [
+      "u0320"
+    ],
+    "per_user_min": 1,
+    "per_user_max": 60,
+    "per_user_mean_over_320": 16.53,
+    "action": {
+      "click": 3987,
+      "collect": 1303
+    },
+    "dwell_min": 5,
+    "dwell_max": 300,
+    "ts_first": "2026-03-01",
+    "ts_last": "2028-06-17",
+    "is_noise": 264,
+    "is_noise_ratio": 0.0499,
+    "duplicate_pairs": 0
+  },
+  "context": {
+    "n": 5290,
+    "aligned_with_interactions": true,
+    "is_weekend_1": 1333,
+    "is_weekend_means_evening": true
+  },
+  "texts": {
+    "n": 900,
+    "label": {
+      "privacy": 140,
+      "abuse": 170,
+      "ad": 190,
+      "normal": 400
+    },
+    "label_source": {
+      "groupA": 824,
+      "groupB": 76
+    },
+    "second_annotator_ratio": 0.0844,
+    "groupB_by_label": {
+      "normal": 31,
+      "abuse": 17,
+      "ad": 17,
+      "privacy": 11
+    },
+    "distinct_text": 121,
+    "len_min": 10,
+    "len_max": 32,
+    "len_mean": 15.7
+  },
+  "checks": {
+    "empty_field_rows": 0,
+    "user_id_unique": true,
+    "item_id_unique": true,
+    "text_id_unique": true,
+    "interaction_pairs_unique": true,
+    "interaction_fk_ok": true,
+    "social_fk_ok": true,
+    "social_edges_unique": true
+  }
+}
